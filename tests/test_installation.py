@@ -143,6 +143,8 @@ if os.environ.get('TEST_MKCONFIG_FAILURE'):
         output = self.generate().stdout
         self.assertIn(f'root=UUID={UUID} rw rootfstype=ext4 quiet test_option=1', output)
         self.assertIn('initrd /boot/intel-ucode.img /boot/initramfs-linux.img', output)
+        self.assertIn("echo 'Loading Arch Linux kernel...'\n    linux /boot/vmlinuz-linux", output)
+        self.assertIn("echo 'Loading initial ramdisk...'\n    initrd /boot/intel-ucode.img", output)
         self.assertIn('if [ -f $prefix/themes/apocalypse/apocalypse_nav.mod ]; then', output)
         self.assertIn('insmod $prefix/themes/apocalypse/apocalypse_nav.mod\n        if [ "$apocalypse_navigation_loaded" = 1 ]; then\n            configfile $prefix/apocalypse.cfg\n        fi', output)
         subprocess.run(['grub-script-check'], input=output, text=True, check=True)
@@ -177,6 +179,12 @@ if os.environ.get('TEST_MKCONFIG_FAILURE'):
         self.assertIn('set timeout=15\n', menu)
         for loader in ('/EFI/Microsoft/Boot/bootmgfw.efi', '/EFI/kali/grubx64.efi'):
             self.assertIn(f'search --no-floppy --file --set=root {loader}', menu)
+        for message, command in (
+            ('Starting Windows...', 'chainloader /EFI/Microsoft/Boot/bootmgfw.efi'),
+            ('Starting Kali Linux...', 'chainloader /EFI/kali/grubx64.efi'),
+            ('Powering off...', 'halt'),
+        ):
+            self.assertIn(f"echo '{message}'\n{command}", "\n".join(line.strip() for line in menu.splitlines()))
         self.assertNotIn('--fs-uuid', menu)
 
     def test_install_and_uninstall(self):

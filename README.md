@@ -21,6 +21,8 @@ The terminal has its own frame, with angels, the lamb and seven seals, ruins and
 
 The previews show the interface in a 1920 × 1080 UEFI virtual machine. The terminal screenshot uses sample boot messages.
 
+After Enter, the frame shows GRUB messages while it loads the Arch kernel and initial ramdisk, or starts an EFI loader. These messages can be brief on a fast disk. Once control passes to the operating system, its own console or splash screen takes over; Linux startup and shutdown logs do not appear inside the GRUB frame. The theme preserves your existing kernel arguments, including `quiet` and `loglevel` settings.
+
 ## Installation
 
 ### Supported setup

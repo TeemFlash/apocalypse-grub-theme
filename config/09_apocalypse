@@ -43,7 +43,9 @@ function apocalypse_boot_arch {
     insmod part_gpt
     insmod ext2
     search --no-floppy --fs-uuid --set=root '$root_uuid'
+    echo 'Loading Arch Linux kernel...'
     linux /boot/vmlinuz-linux root=UUID=$root_uuid rw ${GRUB_CMDLINE_LINUX:-} ${GRUB_CMDLINE_LINUX_DEFAULT:-}
+    echo 'Loading initial ramdisk...'
     initrd$initrd /boot/initramfs-linux.img
 }
 if [ -f \$prefix/apocalypse.cfg ]; then
