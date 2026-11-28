@@ -89,6 +89,12 @@ The themed Arch entry calls a boot function, so pressing E there shows the funct
 
 The main menu uses words instead of arrows and countdown digits because the supplied Carta Magna demo font has a limited glyph set. The automatic-start message disappears when the countdown is cancelled.
 
+## Retained frame after Linux starts
+
+If the GRUB frame reappears during login or shutdown, Linux may be preserving the bootloader's framebuffer because console takeover is deferred. The kernel's [`fbcon=nodefer` option](https://docs.kernel.org/fb/fbcon.html#c-boot-options) makes the console take over immediately.
+
+For an affected system, append `fbcon=nodefer` to the existing `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, preserving its other arguments, then run `sudo grub-mkconfig -o /boot/grub/grub.cfg`. This can show a blank console or cursor earlier in startup. To undo it, remove only that argument and regenerate the configuration. The theme installer does not add it automatically.
+
 ## Customization
 
 Edit the sources, then run `python3 scripts/build.py` to regenerate the contents of `apocalypse/`.

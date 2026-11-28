@@ -23,7 +23,10 @@ def build_terminal():
     # Native-size slices keep faces, medallions and carving from stretching in GRUB.
     frame = ROOT / 'assets/sources/frame.png'
     image_uri = "data:image/png;base64," + base64.b64encode(frame.read_bytes()).decode("ascii")
-    drawing = f'<image href="{image_uri}" width="1536" height="1024"/><rect x="256" y="216" width="1024" height="568" fill="black"/>'
+    # Back the translucent inner shadow so the painting cannot show through its seams.
+    drawing = (f'<rect x="240" y="200" width="1056" height="600" fill="black"/>'
+               f'<image href="{image_uri}" width="1536" height="1024"/>'
+               '<rect x="256" y="216" width="1024" height="568" fill="black"/>')
     # Rasterize scaling once so independent slice viewports cannot change edge sampling.
     artwork_svg = ROOT / 'build/terminal-artwork.svg'
     artwork_png = ROOT / 'build/terminal-artwork.png'

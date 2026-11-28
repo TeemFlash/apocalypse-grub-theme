@@ -32,6 +32,8 @@ def check():
     center = Image.open(THEME / 'terminal_c.png').convert('RGBA')
     assert center.getextrema() == ((0, 0), (0, 0), (0, 0), (255, 255))
     assert reference.getpixel((0, 0))[3] < 32, 'Frame exterior must remain transparent'
+    assert reference.crop((214, 182, 1130, 693)).getchannel('A').getextrema() == (255, 255), \
+        'The inner shadow and all four center seams must be opaque'
 
     data = (THEME / 'dejavu20.pf2').read_bytes()
     sections, pos = {}, 0
