@@ -1,0 +1,52 @@
+#!/bin/sh
+set -e
+
+pkgdatadir=${pkgdatadir:-/usr/share/grub}
+. "$pkgdatadir/grub-mkconfig_lib"
+
+fallback() {
+    echo "Apocalypse: $1; retaining the stock menu." >&2
+    exit 0
+}
+
+# shortcut: only the standard Arch kernel on a plain shared root/boot is supported.
+case ${GRUB_DEVICE_UUID:-} in
+    ''|*[!a-fA-F0-9-]*) fallback 'no supported root UUID' ;;
+esac
+[ "${GRUB_DEVICE_BOOT_UUID:-}" = "$GRUB_DEVICE_UUID" ] || fallback 'separate boot filesystem'
+case ${GRUB_FS:-} in
+    ext2|ext4) ;;
+    *) fallback 'unsupported root filesystem' ;;
+esac
+[ "${GRUB_DISABLE_LINUX_UUID:-false}" != true ] || fallback 'UUID boot is disabled'
+for abstraction in cryptodisk lvm diskfilter; do
+    if uses_abstraction "${GRUB_DEVICE:-}" "$abstraction"; then
+        fallback "unsupported $abstraction storage"
+    fi
+done
+for image in /boot/vmlinuz-linux /boot/initramfs-linux.img; do
+    [ -s "$image" ] || fallback "missing $image"
+done
+
+initrd=
+for image in ${GRUB_EARLY_INITRD_LINUX_STOCK:-intel-uc.img intel-ucode.img amd-uc.img amd-ucode.img early_ucode.cpio microcode.cpio} ${GRUB_EARLY_INITRD_LINUX_CUSTOM:-}; do
+    case $image in *[!a-zA-Z0-9._-]*) fallback 'unsupported early initrd filename' ;; esac
+    [ ! -e "/boot/$image" ] || initrd="$initrd /boot/$image"
+done
+root_uuid=$(printf '%s' "$GRUB_DEVICE_UUID" | grub_quote)
+# Preserve the trusted command-line syntax used by the stock 10_linux generator.
+cat <<EOF_GRUB
+function apocalypse_boot_arch {
+    load_video
+    set gfxpayload=${GRUB_GFXPAYLOAD_LINUX:-keep}
+    insmod gzio
+    insmod part_gpt
+    insmod ext2
+    search --no-floppy --fs-uuid --set=root '$root_uuid'
+    linux /boot/vmlinuz-linux root=UUID=$root_uuid rw ${GRUB_CMDLINE_LINUX:-} ${GRUB_CMDLINE_LINUX_DEFAULT:-}
+    initrd$initrd /boot/initramfs-linux.img
+}
+if [ -f \$prefix/apocalypse.cfg ]; then
+    configfile \$prefix/apocalypse.cfg
+fi
+EOF_GRUB
