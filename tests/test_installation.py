@@ -50,7 +50,7 @@ class PackageTests(unittest.TestCase):
             (self.root / directory).mkdir(parents=True, exist_ok=True)
         for module in ('gfxmenu', 'png', 'jpeg', 'halt', 'chain', 'gfxterm', 'efi_gop', 'ext2', 'search_fs_file', 'search_fs_uuid', 'part_gpt', 'fat', 'gzio', 'sleep'):
             write(self.root / f'boot/grub/x86_64-efi/{module}.mod', 'fixture')
-        for asset in ('theme.txt', 'painting.png', 'carta-magna28.pf2', 'dejavu20.pf2'):
+        for asset in ('theme.txt', 'painting.png', 'carta-magna28.pf2', 'dejavu20.pf2', 'apocalypse_nav.mod'):
             write(self.project / 'apocalypse' / asset, 'fixture')
         for name in ('arch', 'windows', 'kali', 'poweroff'):
             write(self.project / f'apocalypse/icons/apocalypse-{name}.png', 'fixture')
@@ -66,6 +66,10 @@ class PackageTests(unittest.TestCase):
         write(self.bin / 'grub-probe', '#!/bin/sh\nexit 0\n', True)
         write(self.bin / 'chown', '#!/bin/sh\nexit 0\n', True)
         write(self.bin / 'sync', '#!/bin/sh\nexit 0\n', True)
+        write(self.bin / 'grub-script-check', '#!/bin/sh\n'
+              'if [ "${1:-}" = --version ]; then\n'
+              '  printf "grub-script-check (GRUB) %s\\n" "${TEST_GRUB_VERSION:-2:2.16-1}"\n'
+              f'else exec {shutil.which("grub-script-check")} "$@"; fi\n', True)
         write(self.bin / 'rm', '''#!/usr/bin/env python3
 import os
 from pathlib import Path
@@ -139,6 +143,8 @@ if os.environ.get('TEST_MKCONFIG_FAILURE'):
         output = self.generate().stdout
         self.assertIn(f'root=UUID={UUID} rw rootfstype=ext4 quiet test_option=1', output)
         self.assertIn('initrd /boot/intel-ucode.img /boot/initramfs-linux.img', output)
+        self.assertIn('if [ -f $prefix/themes/apocalypse/apocalypse_nav.mod ]; then', output)
+        self.assertIn('insmod $prefix/themes/apocalypse/apocalypse_nav.mod\n        if [ "$apocalypse_navigation_loaded" = 1 ]; then\n            configfile $prefix/apocalypse.cfg\n        fi', output)
         subprocess.run(['grub-script-check'], input=output, text=True, check=True)
         future = self.generate(GRUB_CMDLINE_LINUX_DEFAULT='quiet future=2').stdout
         self.assertIn('future=2', future)
@@ -192,6 +198,21 @@ if os.environ.get('TEST_MKCONFIG_FAILURE'):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(marker.read_text(), 'keep')
         self.assertEqual(self.stock.read_bytes(), self.original)
+
+    def test_missing_navigation_module_is_not_installed(self):
+        (self.project / 'apocalypse/apocalypse_nav.mod').unlink()
+        result = self.run_script()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('apocalypse_nav.mod', result.stderr)
+        self.assertEqual(self.stock.read_bytes(), self.original)
+        self.assert_uninstalled()
+
+    def test_unsupported_grub_version_is_not_installed(self):
+        result = self.run_script(TEST_GRUB_VERSION='2.12')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('GRUB 2.16', result.stderr)
+        self.assertEqual(self.stock.read_bytes(), self.original)
+        self.assert_uninstalled()
 
     def test_failed_generation_rolls_back(self):
         for changes in ({'TEST_MKCONFIG_FAILURE': '1'}, {'TEST_BAD_STOCK': '1'}):

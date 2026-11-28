@@ -1,4 +1,4 @@
-# One full-screen icon per row; Up/Down scrolls the selected layer into view.
+# One full-screen icon per row; the navigation module maps Left/Right to these rows.
 # shortcut: layout targets 1920x1080, regenerate the layers for another display.
 title-text: ""
 desktop-color: "#080b0c"

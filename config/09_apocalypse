@@ -47,6 +47,11 @@ function apocalypse_boot_arch {
     initrd$initrd /boot/initramfs-linux.img
 }
 if [ -f \$prefix/apocalypse.cfg ]; then
-    configfile \$prefix/apocalypse.cfg
+    if [ -f \$prefix/themes/apocalypse/apocalypse_nav.mod ]; then
+        insmod \$prefix/themes/apocalypse/apocalypse_nav.mod
+        if [ "\$apocalypse_navigation_loaded" = 1 ]; then
+            configfile \$prefix/apocalypse.cfg
+        fi
+    fi
 fi
 EOF_GRUB

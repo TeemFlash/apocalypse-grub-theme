@@ -19,13 +19,13 @@ The terminal has its own frame, with angels, the lamb and seven seals, ruins and
 
 ![Decorative frame around GRUB terminal output](assets/terminal-preview.png)
 
-The previews show the interface in a 1920 × 1080 UEFI virtual machine.
+The previews show the interface in a 1920 × 1080 UEFI virtual machine. The terminal screenshot uses sample boot messages.
 
 ## Installation
 
 ### Supported setup
 
-The installer targets **Arch Linux on x86-64 UEFI**, with an unencrypted ext4 root filesystem and `/boot` on that same filesystem. It uses the standard `linux` kernel package. Other distributions, encrypted storage, LVM, RAID, Btrfs and a separate `/boot` need a different boot configuration.
+The installer targets **Arch Linux with GRUB 2.16 on x86-64 UEFI**, with an unencrypted ext4 root filesystem and `/boot` on that same filesystem. It uses the standard `linux` kernel package. Other GRUB versions need a navigation-module compatibility review; other distributions, encrypted storage, LVM, RAID, Btrfs and a separate `/boot` need a different boot configuration.
 
 The artwork and terminal geometry are built for **1920 × 1080**. Automatic scaling to other resolutions is not implemented. Check that your firmware offers this mode with `videoinfo` in the GRUB console before installing.
 
@@ -41,7 +41,7 @@ cd apocalypse-grub-theme
 Install the build dependencies:
 
 ```sh
-sudo pacman -S --needed grub git python librsvg fontconfig
+sudo pacman -S --needed grub git python librsvg fontconfig gcc binutils
 ```
 
 Build the theme and install it:
@@ -59,7 +59,7 @@ Existing GRUB defaults, standard generators and EFI boot files are preserved. Th
 
 | Path | Purpose |
 | --- | --- |
-| `/boot/grub/themes/apocalypse/` | Painting, selection layers, fonts and terminal frame |
+| `/boot/grub/themes/apocalypse/` | Painting, selection layers, fonts, terminal frame and navigation module |
 | `/boot/grub/apocalypse.cfg` | Four-rider menu |
 | `/etc/grub.d/09_apocalypse` | Arch boot function and entry into the theme |
 | `/boot/grub/grub.cfg` | Regenerated GRUB configuration |
@@ -71,14 +71,17 @@ Arch's kernel arguments are read from the current GRUB defaults whenever `grub-m
 
 | Key | Action |
 | --- | --- |
-| Up / Down | Select a rider |
+| Left / Right | Select the previous / next rider |
+| Up / Down | Select the previous / next rider |
 | Enter | Run the selected action |
 | C | Open the GRUB console |
 | E | Edit the selected menu entry |
 | Esc | Return to the standard GRUB menu |
 | Ctrl + X | Boot an entry from the editor |
 
-The rider layout is horizontal, but navigation follows GRUB's vertical menu controls. Right also runs the selection. Mouse input and Left/Right selection are not implemented.
+Left and Right change the highlighted rider without starting an operating system. Selection stops at the first and last rider. Enter runs the selected action; any navigation key cancels the countdown.
+
+The small `apocalypse_nav` module changes arrow handling only while the graphical rider menu is visible. The console, entry editor and standard menu retain their normal keys. It loads into the existing GRUB; no second bootloader or replacement EFI executable is installed. If the module cannot load, the standard menu remains available. Mouse input is not implemented.
 
 The themed Arch entry calls a boot function, so pressing E there shows the function call. To change kernel arguments for one boot, press **Esc**, select the standard Arch entry and press **E**. The Esc shortcut is intentionally absent from the painting.
 
@@ -95,6 +98,7 @@ Edit the sources, then run `python3 scripts/build.py` to regenerate the contents
 | `scripts/build.py` | Rider labels, highlight positions, colors and layout |
 | `config/apocalypse.cfg` | Menu actions, default selection and timeout |
 | `config/09_apocalypse` | Arch boot generation |
+| `navigation/` | Menu-only horizontal keyboard navigation |
 
 Keep the rider order, menu classes and selection images aligned when changing the actions. The terminal frame is split into nine pieces with matching dimensions; changing only its width or height can distort the frame or leave too little room for text.
 
@@ -111,9 +115,11 @@ After building the assets, run:
 sudo pacman -S --needed python-pillow
 python3 scripts/check_assets.py
 python3 tests/test_installation.py
+cc -std=c11 -Wall -Wextra -Werror tests/test_navigation.c -o /tmp/test-apocalypse-navigation
+/tmp/test-apocalypse-navigation
 ```
 
-The checks cover image geometry, readable terminal dimensions, configuration generation and installation rollback in temporary directories. They do not install the theme or boot an operating system.
+The checks cover navigation key handling and cleanup, image geometry, readable terminal dimensions, configuration generation and installation rollback in temporary directories. They do not install the theme or boot an operating system.
 
 </details>
 
@@ -133,6 +139,7 @@ assets/             Preview images
   sources/          Painting and frame sources
 config/             GRUB menu and generator
 fonts/              Font sources and their licenses
+navigation/         GRUB navigation module source and build script
 scripts/            Theme builder
 tests/              Installation checks
 install_theme.sh    Installer

@@ -48,6 +48,7 @@ def build_terminal():
 def build():
     (THEME / 'icons').mkdir(parents=True, exist_ok=True)
     (ROOT / 'build').mkdir(exist_ok=True)
+    subprocess.run(['bash', str(ROOT / 'navigation/build.sh')], check=True)
     # Load the supplied font for this build only; do not install it system-wide.
     fontconfig = ROOT / 'build/fontconfig.xml'
     fontconfig.write_text(f'''<?xml version="1.0"?>
@@ -83,7 +84,7 @@ def build():
 <ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#light)"/>
 <rect y="760" width="1920" height="320" fill="url(#footer)"/>
 {''.join(labels)}
-<text x="64" y="1051" font-family="Carta Magna Line" font-size="28" fill="#aaa8a2">Up Down  Select     Enter  Boot     C  Console</text>
+<text x="64" y="1051" font-family="Carta Magna Line" font-size="28" fill="#aaa8a2">Left Right  Select     Enter  Boot     C  Console</text>
 </svg>'''
         source = ROOT / 'build' / f'{key}.svg'
         source.write_text(svg)
@@ -92,7 +93,7 @@ def build():
     subprocess.run(['grub-mkfont', '-s', '16', '-o', str(THEME / 'dejavu20.pf2'), str(ROOT / 'fonts/dejavu/DejaVuSansMono.ttf')], check=True)
     subprocess.run(['grub-mkfont', '-n', 'Carta Magna Line', '-s', '28', '-o', str(THEME / 'carta-magna28.pf2'), str(FONT)], check=True)
     build_terminal()
-    (THEME / 'theme.txt').write_text('''# One full-screen icon per row; Up/Down scrolls the selected layer into view.
+    (THEME / 'theme.txt').write_text('''# One full-screen icon per row; the navigation module maps Left/Right to these rows.
 # shortcut: layout targets 1920x1080, regenerate the layers for another display.
 title-text: ""
 desktop-color: "#080b0c"

@@ -22,3 +22,7 @@ Carta Magna Line supplies the gothic lettering in the menu. The font is provided
 ## Documentation layout
 
 The screenshot-first README and installation layout take inspiration from [Minegrub World Selection Theme by Lxtharia](https://github.com/Lxtharia/minegrub-world-sel-theme).
+
+## GRUB navigation module
+
+The small navigation module uses declarations from GNU GRUB 2.16 and is licensed under [GPL-3.0-or-later](navigation/LICENSE). Its source, upstream references and build instructions are in [navigation/](navigation/README.md). This license applies to the module code; the fonts retain their own terms.

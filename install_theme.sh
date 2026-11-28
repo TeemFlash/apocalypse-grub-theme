@@ -12,6 +12,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 for command in grub-mkconfig grub-script-check grub-probe python3 findmnt flock sha256sum; do
     command -v "$command" >/dev/null || fail "Missing command: $command"
 done
+grub-script-check --version | grep -Eq '\(GRUB\) ([0-9]+:)?2\.16(-[^ ]+)?$' || fail 'The navigation module supports GRUB 2.16 on x86_64-efi.'
 exec 9>/run/lock/apocalypse-grub-theme.lock
 flock -n 9 || fail 'Another installation is running.'
 [[ -f /etc/arch-release && -d /sys/firmware/efi ]] || fail 'This installer supports Arch Linux booted in UEFI mode.'
@@ -28,7 +29,7 @@ done
 for module in gfxmenu png jpeg halt chain gfxterm efi_gop ext2 search_fs_file search_fs_uuid part_gpt fat gzio sleep; do
     [[ -s /boot/grub/x86_64-efi/$module.mod ]] || fail "Missing GRUB module: $module"
 done
-for asset in theme.txt painting.png carta-magna28.pf2 dejavu20.pf2 \
+for asset in theme.txt painting.png carta-magna28.pf2 dejavu20.pf2 apocalypse_nav.mod \
     icons/apocalypse-{arch,windows,kali,poweroff}.png terminal_{c,e,n,ne,nw,s,se,sw,w}.png; do
     [[ -s "$project/apocalypse/$asset" ]] || fail "Missing theme asset: $asset; run python3 scripts/build.py first."
 done
